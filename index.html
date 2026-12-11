@@ -936,6 +936,12 @@
       const ord = orders.find(o => o.id === id);
       if (!ord) return;
 
+      const EMOJI_PAO = "\uD83E\uDD56";      // 🥖
+      const EMOJI_ALERTA = "\u26A0\uFE0F";   // ⚠️
+      const EMOJI_OK = "\u2705";             // ✅
+      const EMOJI_LOCAL = "\uD83D\uDCCD";    // 📍
+      const EMOJI_FONE = "\uD83D\uDCDE";     // 📞
+
       const itemsLines = [];
       if (ord.qtyFrances > 0) {
         const tipoLabel = ord.francesType === 'maior' ? 'Francês Maior' : 'Francês Normal';
@@ -951,11 +957,11 @@
 
       const itemsBlock = itemsLines.length > 0 ? itemsLines.join('\n') : '• Pedido registrado';
       const statusSaldo = ord.debtAmount > 0
-        ? `⚠️ *Saldo Pendente (Quanto Deve): ${formatBRL(ord.debtAmount)}*`
-        : `✅ *Status: Pago Integralmente*`;
+        ? `${EMOJI_ALERTA} *Saldo Pendente (Quanto Deve): ${formatBRL(ord.debtAmount)}*`
+        : `${EMOJI_OK} *Status: Pago Integralmente*`;
 
       const message = [
-        `*PADARIA SANTA TEREZINHA* 🥖`,
+        `*PADARIA SANTA TEREZINHA* ${EMOJI_PAO}`,
         `Olá, *${ord.customerName}*! Segue o resumo do seu pedido de *${formatDateBR(ord.date)}*:`,
         ``,
         itemsBlock,
@@ -965,19 +971,18 @@
         statusSaldo,
         ord.notes ? `_Obs: ${ord.notes}_` : '',
         ``,
-        `📍 Rua João Lourenço, 153 - Vila XV, Jaú/SP`,
-        `📞 WhatsApp: (14) 99809-4259`
+        `${EMOJI_LOCAL} Rua João Lourenço, 153 - Vila XV, Jaú/SP`,
+        `${EMOJI_FONE} WhatsApp: (14) 99809-4259`
       ].filter(Boolean).join('\n');
 
       const rawPhone = (ord.customerPhone || '').replace(/\D/g, '');
       const fullPhone = rawPhone.length >= 10 ? (rawPhone.startsWith('55') ? rawPhone : '55' + rawPhone) : '';
       const url = fullPhone
-        ? `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`
-        : `https://wa.me/?text=${encodeURIComponent(message)}`;
+        ? `https://api.whatsapp.com/send?phone=${fullPhone}&text=${encodeURIComponent(message)}`
+        : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
 
       window.open(url, '_blank', 'noopener,noreferrer');
     };
-
     /* ------------------------------------------------------------------------
        TÓPICO 5.11: FILTROS, CARDS DE RESUMO E RENDERIZAÇÃO DA TABELA/CARDS
        ------------------------------------------------------------------------ */
