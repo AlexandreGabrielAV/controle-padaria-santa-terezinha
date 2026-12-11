@@ -298,6 +298,13 @@
                   <input type="number" id="price-hamburguer" min="0" step="0.01" value="2.25" inputmode="decimal" oninput="recalculateTotals()" class="w-full h-11 rounded-xl border border-slate-300 bg-white px-3 text-right text-sm font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
                 </div>
               </div>
+                 <!-- Aumento de quantidade por botão -->
+               <div class="flex gap-1.5 pt-0.5">
+                <button type="button" onclick="addQuickQty('qty-hamburguer', 5)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+5</button>
+                <button type="button" onclick="addQuickQty('qty-hamburguer', 10)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+10</button>
+                <button type="button" onclick="addQuickQty('qty-hamburguer', 20)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+20</button>
+                <button type="button" onclick="addQuickQty('qty-hamburguer', 50)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+50</button>
+              </div>
             </div>
 
             <!-- Bloco Item 3: Encomenda de Pães Diversos -->
