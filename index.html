@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Padaria Santa Terezinha — Controle de Pedidos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            royal: {
+              DEFAULT: '#1E3A8A',
+              dark: '#0F4C81',
+              light: '#EFF6FF',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #ffffff !important; color: #000000 !important; font-size: 12px; }
+      .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+    }
+    .print-only { display: none; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- TELA DE LOGIN (PROTEÇÃO COM FIREBASE AUTH) -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-[#1E3A8A] via-[#0F4C81] to-slate-900 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-blue-100 space-y-6">
+      <div class="text-center space-y-2">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-[#EFF6FF] border border-blue-200 flex items-center justify-center text-[#1E3A8A]">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15c0-4.5 4-8 9-8s9 3.5 9 8v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10l1.5 2M12 9v3M16 10l-1.5 2" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold text-[#1E3A8A]">Padaria Santa Terezinha</h1>
+        <p class="text-xs text-slate-500">Acesso Restrito — Controle Interno de Pedidos e Fiado</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-bold text-slate-700 mb-1">E-mail de Acesso</label>
+          <input type="email" id="login-email" required autocomplete="email" placeholder="equipe@padariasantaterezinha.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-200 outline-none" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1">Senha</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-200 outline-none" />
+        </div>
+
+        <div id="login-error" class="hidden rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-[#DC2626]"></div>
+
+        <button type="submit" id="btn-login" class="w-full py-3.5 px-4 rounded-xl bg-[#1E3A8A] hover:bg-[#0F4C81] text-white font-extrabold text-sm shadow-md transition">
+          🔐 Entrar no Sistema
+        </button>
+      </form>
+
+      <div class="text-center text-[11px] text-slate-400 border-t border-slate-100 pt-4">
+        Rodrigues &amp; Viaro LTDA · Jaú – SP
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL DO SISTEMA (EXIBIDO APÓS LOGIN) -->
+  <div id="app-container" class="hidden flex-1 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-gradient-to-r from-[#1E3A8A] to-[#0F4C81] text-white shadow-md no-print">
+      <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="bg-white/15 p-2.5 rounded-xl border border-white/20 shrink-0">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15c0-4.5 4-8 9-8s9 3.5 9 8v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10l1.5 2M12 9v3M16 10l-1.5 2" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Padaria Santa Terezinha — Controle de Pedidos</h1>
+              <span id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/20 text-green-200 border border-green-400/30">
+                ● Nuvem Ativa
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-blue-100 mt-0.5">
+              Rodrigues &amp; Viaro LTDA · CNPJ 02.965.448/0001-75 · Rua João Lourenço, 153, Vila XV, Jaú – SP
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-blue-100 bg-white/10 px-3 py-2 rounded-lg border border-white/15">
+          <span>📱 <strong>(14) 99809-4259</strong></span>
+          <span class="hidden sm:inline">|</span>
+          <span>☎️ <strong>(14) 3621-4259</strong></span>
+          <span class="hidden sm:inline">|</span>
+          <span id="logged-user-email" class="text-blue-200 truncate max-w-[160px]"></span>
+          <button type="button" onclick="handleLogout()" class="ml-1 px-2.5 py-1 rounded-md bg-red-500/80 hover:bg-red-600 text-white font-bold text-[11px] transition">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- PRINT HEADER -->
+    <div class="print-only p-4 border-b-2 border-slate-800 mb-4">
+      <h1 class="text-xl font-bold">Padaria Santa Terezinha — Relatório de Fechamento de Pedidos</h1>
+      <p class="text-xs text-slate-600">Rodrigues &amp; Viaro LTDA · CNPJ 02.965.448/0001-75 · Rua João Lourenço, 153, Vila XV, Jaú – SP (CEP: 17210-846)</p>
+      <p class="text-xs text-slate-600">WhatsApp: (14) 99809-4259 | Tel: (14) 3621-4259 | Horário: Seg a Sáb, 06h às 19h</p>
+      <p id="print-subtitle" class="text-sm font-semibold mt-2"></p>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+
+      <!-- TOP SUMMARY DASHBOARD CARDS -->
+      <section aria-label="Resumo do Dia">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3 no-print">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[#1E3A8A]">Resumo Operacional (<span id="dashboard-date-label">Hoje</span>)</h2>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition shadow-sm">
+              📥 Exportar Relatório (CSV / Excel)
+            </button>
+            <button type="button" onclick="printDailyReport()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1E3A8A] text-white hover:bg-[#0F4C81] transition shadow-sm">
+              🖨️ Imprimir Resumo do Dia
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Pães Franceses</p>
+            <p id="stat-frances" class="text-2xl font-extrabold text-[#1E3A8A] mt-1">0 un.</p>
+            <p id="stat-frances-sub" class="text-[11px] text-slate-400 mt-0.5">0 Normal · 0 Maior</p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Pães de Hambúrguer</p>
+            <p id="stat-hamburguer" class="text-2xl font-extrabold text-[#1E3A8A] mt-1">0 un.</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Produção / Saída</p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Encomendas Diversas</p>
+            <p id="stat-diversos" class="text-2xl font-extrabold text-[#1E3A8A] mt-1">0 un.</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Itens variados</p>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-green-200 bg-green-50/40 shadow-sm">
+            <p class="text-xs font-medium text-green-800">Faturamento do Dia</p>
+            <p id="stat-faturamento" class="text-2xl font-extrabold text-[#16A34A] mt-1">R$ 0,00</p>
+            <p id="stat-pago-hoje" class="text-[11px] text-green-700 mt-0.5">Recebido: R$ 0,00</p>
+          </div>
+
+          <div class="col-span-2 sm:col-span-1 bg-white rounded-xl p-4 border border-red-200 bg-red-50/40 shadow-sm">
+            <p class="text-xs font-medium text-red-800">Fiado em Aberto (Total)</p>
+            <p id="stat-fiado" class="text-2xl font-extrabold text-[#DC2626] mt-1">R$ 0,00</p>
+            <p id="stat-devedores-count" class="text-[11px] text-red-700 mt-0.5">0 cliente(s) com saldo</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TWO-COLUMN WORKSPACE: FORM + LEDGER -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- NEW ORDER FORM -->
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+          <div class="bg-[#EFF6FF] border-b border-blue-100 px-5 py-3.5 flex items-center justify-between">
+            <h2 id="form-title" class="text-base font-bold text-[#1E3A8A]">➕ Novo Pedido</h2>
+            <button type="button" id="btn-cancel-edit" onclick="resetForm()" class="hidden text-xs font-semibold text-red-600 hover:underline">
+              Cancelar Edição
+            </button>
+          </div>
+
+          <form id="order-form" onsubmit="handleSaveOrder(event)" class="p-5 space-y-4">
+            <input type="hidden" id="edit-order-id" value="" />
+
+            <!-- Date & Customer -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="order-date" class="block text-xs font-semibold text-slate-700 mb-1">Data do Pedido</label>
+                <input type="date" id="order-date" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-200 outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="customer-name" class="block text-xs font-semibold text-slate-700 mb-1">Nome do Cliente *</label>
+                <input type="text" id="customer-name" list="customers-datalist" required placeholder="Ex: João da Silva / Mercado Central" oninput="checkExistingCustomerDebt()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-200 outline-none" />
+                <datalist id="customers-datalist"></datalist>
+              </div>
+            </div>
+
+            <!-- Existing Customer Debt Alert Banner -->
+            <div id="existing-debt-banner" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div class="text-xs text-amber-900">
+                <span class="font-bold">⚠️ Saldo anterior pendente:</span>
+                <span id="existing-debt-amount" class="font-extrabold text-[#D97706]">R$ 0,00</span>
+              </div>
+              <button type="button" onclick="carryOverPreviousDebt()" class="px-2.5 py-1.5 rounded-lg bg-[#D97706] text-white text-xs font-bold hover:bg-amber-700 transition shrink-0">
+                + Somar ao Quanto Deve
+              </button>
+            </div>
+
+            <!-- Optional Customer Phone -->
+            <div>
+              <label for="customer-phone" class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp do Cliente (opcional)</label>
+              <input type="tel" id="customer-phone" inputmode="tel" placeholder="Ex: (14) 99999-9999" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-200 outline-none" />
+            </div>
+
+            <!-- Pão Francês Type Selector -->
+            <div class="bg-[#EFF6FF]/70 rounded-xl p-3.5 border border-blue-100 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">1. Pão Francês</span>
+                <span id="subtotal-frances-label" class="text-xs font-bold text-[#1E3A8A]">R$ 0,00</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="frances-type" value="normal" checked onchange="recalculateTotals()" class="peer sr-only" />
+                  <div class="rounded-xl border-2 border-slate-200 bg-white p-2.5 text-center transition peer-checked:border-[#1E3A8A] peer-checked:bg-[#1E3A8A] peer-checked:text-white">
+                    <div class="text-xs font-bold">Francês Normal</div>
+                    <div class="text-sm font-extrabold mt-0.5">R$ 2,25 <span class="text-[11px] font-normal opacity-80">/un</span></div>
+                  </div>
+                </label>
+
+                <label class="cursor-pointer">
+                  <input type="radio" name="frances-type" value="maior" onchange="recalculateTotals()" class="peer sr-only" />
+                  <div class="rounded-xl border-2 border-slate-200 bg-white p-2.5 text-center transition peer-checked:border-[#1E3A8A] peer-checked:bg-[#1E3A8A] peer-checked:text-white">
+                    <div class="text-xs font-bold">Francês Maior</div>
+                    <div class="text-sm font-extrabold mt-0.5">R$ 2,50 <span class="text-[11px] font-normal opacity-80">/un</span></div>
+                  </div>
+                </label>
+              </div>
+
+              <div>
+                <label for="qty-frances" class="block text-xs font-semibold text-slate-700 mb-1">Quantidade de Pão Francês</label>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="adjustQty('qty-frances', -1)" class="w-12 h-11 rounded-xl bg-white border border-slate-300 text-lg font-bold text-[#1E3A8A] hover:bg-blue-50 active:scale-95 transition select-none">−</button>
+                  <input type="number" id="qty-frances" min="0" step="1" value="0" inputmode="numeric" oninput="recalculateTotals()" class="flex-1 h-11 rounded-xl border border-slate-300 bg-white text-center text-base font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
+                  <button type="button" onclick="adjustQty('qty-frances', 1)" class="w-12 h-11 rounded-xl bg-[#1E3A8A] text-lg font-bold text-white hover:bg-[#0F4C81] active:scale-95 transition select-none">+</button>
+                </div>
+                <div class="flex gap-1.5 mt-2">
+                  <button type="button" onclick="addQuickQty('qty-frances', 5)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+5</button>
+                  <button type="button" onclick="addQuickQty('qty-frances', 10)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+10</button>
+                  <button type="button" onclick="addQuickQty('qty-frances', 20)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+20</button>
+                  <button type="button" onclick="addQuickQty('qty-frances', 50)" class="flex-1 py-1 text-xs font-semibold rounded-lg bg-white border border-blue-200 text-[#1E3A8A] hover:bg-blue-100">+50</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pão de Hambúrguer -->
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wide text-slate-700">2. Pão de Hambúrguer</span>
+                <span id="subtotal-hamburguer-label" class="text-xs font-bold text-[#1E3A8A]">R$ 0,00</span>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2 items-end">
+                <div class="col-span-7">
+                  <label for="qty-hamburguer" class="block text-xs font-semibold text-slate-600 mb-1">Quantidade (un.)</label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="adjustQty('qty-hamburguer', -1)" class="w-10 h-11 rounded-xl bg-white border border-slate-300 text-lg font-bold text-slate-700 hover:bg-slate-100 active:scale-95 transition">−</button>
+                    <input type="number" id="qty-hamburguer" min="0" step="1" value="0" inputmode="numeric" oninput="recalculateTotals()" class="w-full h-11 rounded-xl border border-slate-300 bg-white text-center text-base font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
+                    <button type="button" onclick="adjustQty('qty-hamburguer', 1)" class="w-10 h-11 rounded-xl bg-[#1E3A8A] text-lg font-bold text-white hover:bg-[#0F4C81] active:scale-95 transition">+</button>
+                  </div>
+                </div>
+                <div class="col-span-5">
+                  <label for="price-hamburguer" class="block text-xs font-semibold text-slate-600 mb-1">Preço Unit. (R$)</label>
+                  <input type="number" id="price-hamburguer" min="0" step="0.01" value="3.00" inputmode="decimal" oninput="recalculateTotals()" class="w-full h-11 rounded-xl border border-slate-300 bg-white px-3 text-right text-sm font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Encomenda de Pães Diversos -->
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wide text-slate-700">3. Encomenda de Pães Diversos</span>
+                <span id="subtotal-diversos-label" class="text-xs font-bold text-[#1E3A8A]">R$ 0,00</span>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2 items-end">
+                <div class="col-span-6">
+                  <label for="qty-diversos" class="block text-xs font-semibold text-slate-600 mb-1">Qtd. Diversos</label>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="adjustQty('qty-diversos', -1)" class="w-10 h-11 rounded-xl bg-white border border-slate-300 text-lg font-bold text-slate-700 hover:bg-slate-100 active:scale-95 transition">−</button>
+                    <input type="number" id="qty-diversos" min="0" step="1" value="0" inputmode="numeric" oninput="recalculateTotals()" class="w-full h-11 rounded-xl border border-slate-300 bg-white text-center text-base font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
+                    <button type="button" onclick="adjustQty('qty-diversos', 1)" class="w-10 h-11 rounded-xl bg-[#1E3A8A] text-lg font-bold text-white hover:bg-[#0F4C81] active:scale-95 transition">+</button>
+                  </div>
+                </div>
+                <div class="col-span-6">
+                  <label for="val-diversos" class="block text-xs font-semibold text-slate-600 mb-1">Valor Total Diversos (R$)</label>
+                  <input type="number" id="val-diversos" min="0" step="0.01" value="0.00" inputmode="decimal" oninput="recalculateTotals()" class="w-full h-11 rounded-xl border border-slate-300 bg-white px-3 text-right text-sm font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <input type="text" id="desc-diversos" placeholder="Descrição (ex: Pão doce, bisnaguinha, rosca, pão de queijo)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#1E3A8A] outline-none" />
+              </div>
+            </div>
+
+            <!-- Financial Totals & Debt Tracking -->
+            <div class="rounded-xl bg-[#1E3A8A] text-white p-4 space-y-3 shadow-inner">
+              <div class="flex items-center justify-between border-b border-white/15 pb-2.5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-blue-100">Valor Total do Pedido do Dia</span>
+                <span id="display-order-total" class="text-2xl font-extrabold tracking-tight">R$ 0,00</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="paid-today" class="text-xs font-semibold text-blue-100">Valor Pago Hoje (R$)</label>
+                    <div class="flex gap-1">
+                      <button type="button" onclick="setPaidMode('full')" class="px-1.5 py-0.5 rounded bg-green-600 hover:bg-green-500 text-[10px] font-bold text-white">Pago Total</button>
+                      <button type="button" onclick="setPaidMode('zero')" class="px-1.5 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-[10px] font-bold text-white">Fiado</button>
+                    </div>
+                  </div>
+                  <input type="number" id="paid-today" min="0" step="0.01" value="0.00" inputmode="decimal" oninput="handlePaidTodayChange()" class="w-full h-11 rounded-xl border border-blue-300/40 bg-white text-slate-900 px-3 text-right text-base font-extrabold focus:ring-2 focus:ring-blue-300 outline-none" />
+                </div>
+
+                <div>
+                  <label for="debt-amount" class="block text-xs font-semibold text-amber-200 mb-1">Quanto Deve / Saldo Pendente (R$)</label>
+                  <input type="number" id="debt-amount" min="0" step="0.01" value="0.00" inputmode="decimal" oninput="handleManualDebtChange()" class="w-full h-11 rounded-xl border-2 border-amber-400 bg-amber-50 text-red-700 px-3 text-right text-base font-extrabold focus:ring-2 focus:ring-amber-300 outline-none" />
+                </div>
+              </div>
+              <p class="text-[11px] text-blue-200 leading-snug">
+                * O campo <strong>Quanto Deve</strong> calcula automaticamente a diferença não paga, mas pode ser editado manualmente para somar dívidas antigas.
+              </p>
+            </div>
+
+            <!-- Notes -->
+            <div>
+              <label for="order-notes" class="block text-xs font-semibold text-slate-700 mb-1">Observações (opcional)</label>
+              <input type="text" id="order-notes" placeholder="Ex: Retira às 07h, entregar no portão, bem assado..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#1E3A8A] outline-none" />
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="btn-submit-order" class="w-full py-3.5 px-4 rounded-xl bg-[#16A34A] hover:bg-green-700 active:scale-[0.99] text-white font-extrabold text-base shadow-md transition flex items-center justify-center gap-2">
+              <span>✅ Registrar Pedido</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- DAILY ORDERS LIST & CUSTOMER DEBT LEDGER -->
+        <section class="lg:col-span-7 space-y-4">
+
+          <!-- Filter & Search Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h2 class="text-base font-bold text-[#1E3A8A]">📋 Pedidos Registrados &amp; Controle de Fiado</h2>
+              <span id="orders-count-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EFF6FF] text-[#1E3A8A] w-fit">
+                0 pedidos
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-5">
+                <label for="filter-search" class="sr-only">Buscar cliente</label>
+                <input type="text" id="filter-search" placeholder="🔍 Buscar por nome do cliente..." oninput="renderOrders()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#1E3A8A] outline-none" />
+              </div>
+
+              <div class="sm:col-span-4 flex gap-1.5">
+                <input type="date" id="filter-date" onchange="renderOrders()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm focus:border-[#1E3A8A] outline-none" />
+                <button type="button" onclick="clearDateFilter()" title="Mostrar todas as datas" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100 shrink-0">
+                  Todas
+                </button>
+              </div>
+
+              <div class="sm:col-span-3 flex items-center">
+                <label class="w-full cursor-pointer select-none flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-red-50 transition text-xs font-bold text-slate-700 has-[:checked]:bg-red-50 has-[:checked]:border-red-400 has-[:checked]:text-[#DC2626]">
+                  <input type="checkbox" id="filter-only-debt" onchange="renderOrders()" class="rounded text-red-600 focus:ring-red-500" />
+                  <span>Apenas quem deve</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Desktop Table View -->
+          <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-[#EFF6FF] border-b border-blue-100 text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A]">
+                    <th class="py-3 px-4">Cliente / Data</th>
+                    <th class="py-3 px-4">Itens do Pedido</th>
+                    <th class="py-3 px-4 text-right">Total Dia</th>
+                    <th class="py-3 px-4 text-right">Quanto Deve</th>
+                    <th class="py-3 px-4 text-right no-print">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mobile Cards View -->
+          <div id="orders-mobile-list" class="md:hidden space-y-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <p class="text-base font-bold text-slate-600">Nenhum pedido encontrado para este filtro.</p>
+            <p class="text-xs text-slate-400 mt-1">Cadastre um novo pedido no formulário ou limpe os filtros de busca.</p>
+          </div>
+
+        </section>
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-5 px-4 text-center text-xs text-slate-500 no-print">
+      <p class="font-bold text-[#1E3A8A]">Padaria Santa Terezinha — Rodrigues &amp; Viaro LTDA</p>
+      <p class="mt-1">CNPJ 02.965.448/0001-75 | Rua João Lourenço, 153 · Vila XV, Jaú – SP (CEP: 17210-846)</p>
+      <p class="mt-0.5">WhatsApp: (14) 99809-4259 | Tel: (14) 3621-4259 | Horário: Seg a Sáb, 06h às 19h</p>
+    </footer>
+  </div>
+
+  <!-- DEBT SETTLEMENT MODAL ("Quitar Dívida / Abater Valor") -->
+  <div id="settle-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-[#1E3A8A] text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-base">💰 Quitar ou Abater Saldo Devedor</h3>
+        <button type="button" onclick="closeSettleModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <p class="text-xs text-slate-500">Cliente</p>
+          <p id="settle-customer-name" class="text-base font-bold text-slate-800"></p>
+        </div>
+        <div class="bg-red-50 border border-red-200 rounded-xl p-3 flex items-center justify-between">
+          <span class="text-xs font-semibold text-red-800">Saldo Devedor Atual:</span>
+          <span id="settle-current-debt" class="text-lg font-extrabold text-[#DC2626]">R$ 0,00</span>
+        </div>
+
+        <div>
+          <label for="settle-amount-input" class="block text-xs font-semibold text-slate-700 mb-1">Valor Recebido Agora (R$)</label>
+          <input type="number" id="settle-amount-input" step="0.01" min="0" inputmode="decimal" class="w-full h-12 rounded-xl border border-slate-300 px-3 text-right text-lg font-extrabold text-slate-900 focus:border-[#1E3A8A] outline-none" />
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="confirmPartialSettle()" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1E3A8A] hover:bg-[#0F4C81] text-white text-xs font-bold transition">
+            Abater Valor Digitado
+          </button>
+          <button type="button" onclick="confirmFullSettle()" class="flex-1 py-2.5 px-3 rounded-xl bg-[#16A34A] hover:bg-green-700 text-white text-xs font-bold transition">
+            ✅ Quitar Tudo (Zerar)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE + APPLICATION LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCcEH_33cr6K_QG2yaDexxcVgL8k_U4XZs",
+      authDomain: "padaria-santa-terezinha.firebaseapp.com",
+      projectId: "padaria-santa-terezinha",
+      storageBucket: "padaria-santa-terezinha.firebasestorage.app",
+      messagingSenderId: "1090266315907",
+      appId: "1:1090266315907:web:6fe4b972b88255b079afb6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const pedidosCol = collection(db, "pedidos");
+
+    const PRICE_FRANCES_NORMAL = 2.25;
+    const PRICE_FRANCES_MAIOR = 2.50;
+
+    let orders = [];
+    let manualDebtEdited = false;
+    let settlingOrderId = null;
+    let unsubscribeOrders = null;
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function formatBRL(value) {
+      const num = Number(value) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    // Autenticação
+    window.handleLogin = async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errBox = document.getElementById('login-error');
+      const btn = document.getElementById('btn-login');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = '⏳ Entrando...';
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (error) {
+        console.error("Erro no login:", error);
+        errBox.textContent = 'E-mail ou senha inválidos. Verifique seus dados ou o cadastro no Firebase Authentication.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔐 Entrar no Sistema';
+      }
+    };
+
+    window.handleLogout = async function() {
+      if (unsubscribeOrders) {
+        unsubscribeOrders();
+        unsubscribeOrders = null;
+      }
+      await signOut(auth);
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      const authScreen = document.getElementById('auth-screen');
+      const appContainer = document.getElementById('app-container');
+
+      if (user) {
+        authScreen.classList.add('hidden');
+        appContainer.classList.remove('hidden');
+        document.getElementById('logged-user-email').textContent = user.email || '';
+
+        const today = getTodayISO();
+        if (!document.getElementById('order-date').value) {
+          document.getElementById('order-date').value = today;
+        }
+        if (!document.getElementById('filter-date').value) {
+          document.getElementById('filter-date').value = today;
+        }
+        recalculateTotals();
+        startRealtimeSync();
+      } else {
+        appContainer.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        orders = [];
+      }
+    });
+
+    // Sincronização em tempo real com Firestore
+    function startRealtimeSync() {
+      if (unsubscribeOrders) unsubscribeOrders();
+      const q = query(pedidosCol, orderBy("updatedAt", "desc"));
+      unsubscribeOrders = onSnapshot(q, (snapshot) => {
+        orders = snapshot.docs.map(docSnap => docSnap.data());
+        updateCustomerDatalist();
+        renderOrders();
+      }, (error) => {
+        console.error("Erro na sincronização com Firebase:", error);
+        alert("Permissão negada ou erro de conexão no Firestore. Verifique as Regras de Segurança no painel do Firebase.");
+      });
+    }
+
+    window.adjustQty = function(inputId, delta) {
+      const el = document.getElementById(inputId);
+      const current = parseInt(el.value, 10) || 0;
+      el.value = Math.max(0, current + delta);
+      recalculateTotals();
+    };
+
+    window.addQuickQty = function(inputId, amount) {
+      const el = document.getElementById(inputId);
+      const current = parseInt(el.value, 10) || 0;
+      el.value = current + amount;
+      recalculateTotals();
+    };
+
+    function getOrderComputation() {
+      const francesType = document.querySelector('input[name="frances-type"]:checked').value;
+      const francesUnitPrice = francesType === 'maior' ? PRICE_FRANCES_MAIOR : PRICE_FRANCES_NORMAL;
+      const qtyFrances = Math.max(0, parseInt(document.getElementById('qty-frances').value, 10) || 0);
+      const subFrances = +(qtyFrances * francesUnitPrice).toFixed(2);
+
+      const qtyHamburguer = Math.max(0, parseInt(document.getElementById('qty-hamburguer').value, 10) || 0);
+      const priceHamburguer = Math.max(0, parseFloat(document.getElementById('price-hamburguer').value) || 0);
+      const subHamburguer = +(qtyHamburguer * priceHamburguer).toFixed(2);
+
+      const qtyDiversos = Math.max(0, parseInt(document.getElementById('qty-diversos').value, 10) || 0);
+      const valDiversos = Math.max(0, parseFloat(document.getElementById('val-diversos').value) || 0);
+      const subDiversos = +valDiversos.toFixed(2);
+
+      const orderTotal = +(subFrances + subHamburguer + subDiversos).toFixed(2);
+
+      return {
+        francesType, francesUnitPrice, qtyFrances, subFrances,
+        qtyHamburguer, priceHamburguer, subHamburguer,
+        qtyDiversos, subDiversos, orderTotal
+      };
+    }
+
+    window.recalculateTotals = function() {
+      const calc = getOrderComputation();
+      document.getElementById('subtotal-frances-label').textContent = formatBRL(calc.subFrances);
+      document.getElementById('subtotal-hamburguer-label').textContent = formatBRL(calc.subHamburguer);
+      document.getElementById('subtotal-diversos-label').textContent = formatBRL(calc.subDiversos);
+      document.getElementById('display-order-total').textContent = formatBRL(calc.orderTotal);
+
+      if (!manualDebtEdited) {
+        const paidToday = Math.max(0, parseFloat(document.getElementById('paid-today').value) || 0);
+        const pending = Math.max(0, +(calc.orderTotal - paidToday).toFixed(2));
+        document.getElementById('debt-amount').value = pending.toFixed(2);
+      }
+    };
+
+    window.handlePaidTodayChange = function() {
+      manualDebtEdited = false;
+      recalculateTotals();
+    };
+
+    window.handleManualDebtChange = function() {
+      manualDebtEdited = true;
+    };
+
+    window.setPaidMode = function(mode) {
+      const calc = getOrderComputation();
+      manualDebtEdited = false;
+      document.getElementById('paid-today').value = mode === 'full' ? calc.orderTotal.toFixed(2) : '0.00';
+      recalculateTotals();
+    };
+
+    function updateCustomerDatalist() {
+      const datalist = document.getElementById('customers-datalist');
+      const uniqueNames = [...new Set(orders.map(o => o.customerName.trim()).filter(Boolean))].sort();
+      datalist.innerHTML = uniqueNames.map(name => `<option value="${escapeHTML(name)}"></option>`).join('');
+    }
+
+    function getCustomerPendingBalance(customerName, excludeOrderId = null) {
+      if (!customerName) return 0;
+      const normalized = customerName.trim().toLowerCase();
+      return orders
+        .filter(o => o.customerName.trim().toLowerCase() === normalized && o.id !== excludeOrderId)
+        .reduce((acc, o) => acc + (Number(o.debtAmount) || 0), 0);
+    }
+
+    window.checkExistingCustomerDebt = function() {
+      const name = document.getElementById('customer-name').value;
+      const editId = document.getElementById('edit-order-id').value || null;
+      const previousDebt = getCustomerPendingBalance(name, editId);
+      const banner = document.getElementById('existing-debt-banner');
+
+      if (previousDebt > 0.009) {
+        document.getElementById('existing-debt-amount').textContent = formatBRL(previousDebt);
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const phoneInput = document.getElementById('customer-phone');
+      if (!phoneInput.value.trim() && name.trim()) {
+        const match = orders.find(o => o.customerName.trim().toLowerCase() === name.trim().toLowerCase() && o.customerPhone);
+        if (match) phoneInput.value = match.customerPhone;
+      }
+    };
+
+    window.carryOverPreviousDebt = function() {
+      const name = document.getElementById('customer-name').value;
+      const editId = document.getElementById('edit-order-id').value || null;
+      const previousDebt = getCustomerPendingBalance(name, editId);
+      if (previousDebt <= 0) return;
+
+      const calc = getOrderComputation();
+      const paidToday = Math.max(0, parseFloat(document.getElementById('paid-today').value) || 0);
+      const todayUnpaid = Math.max(0, calc.orderTotal - paidToday);
+      document.getElementById('debt-amount').value = (todayUnpaid + previousDebt).toFixed(2);
+      manualDebtEdited = true;
+    };
+
+    window.handleSaveOrder = async function(e) {
+      e.preventDefault();
+      const customerName = document.getElementById('customer-name').value.trim();
+      const orderDate = document.getElementById('order-date').value;
+      if (!customerName || !orderDate) return;
+
+      const btn = document.getElementById('btn-submit-order');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ Salvando na nuvem...</span>';
+
+      try {
+        const calc = getOrderComputation();
+        const paidToday = Math.max(0, parseFloat(document.getElementById('paid-today').value) || 0);
+        const debtAmount = Math.max(0, parseFloat(document.getElementById('debt-amount').value) || 0);
+        const orderId = document.getElementById('edit-order-id').value || ('ord_' + Date.now());
+
+        const orderPayload = {
+          id: orderId,
+          date: orderDate,
+          customerName,
+          customerPhone: document.getElementById('customer-phone').value.trim(),
+          francesType: calc.francesType,
+          francesUnitPrice: calc.francesUnitPrice,
+          qtyFrances: calc.qtyFrances,
+          subFrances: calc.subFrances,
+          qtyHamburguer: calc.qtyHamburguer,
+          priceHamburguer: calc.priceHamburguer,
+          subHamburguer: calc.subHamburguer,
+          qtyDiversos: calc.qtyDiversos,
+          subDiversos: calc.subDiversos,
+          descDiversos: document.getElementById('desc-diversos').value.trim(),
+          orderTotal: calc.orderTotal,
+          paidToday,
+          debtAmount,
+          notes: document.getElementById('order-notes').value.trim(),
+          updatedAt: new Date().toISOString()
+        };
+
+        await setDoc(doc(db, "pedidos", orderId), orderPayload);
+        document.getElementById('filter-date').value = orderDate;
+        resetForm();
+      } catch (err) {
+        console.error("Erro ao salvar no Firestore:", err);
+        alert("Não foi possível salvar o pedido. Verifique a internet e as regras do Firestore.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✅ Registrar Pedido</span>';
+      }
+    };
+
+    window.resetForm = function() {
+      document.getElementById('edit-order-id').value = '';
+      document.getElementById('form-title').textContent = '➕ Novo Pedido';
+      document.getElementById('btn-submit-order').innerHTML = '<span>✅ Registrar Pedido</span>';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      document.getElementById('existing-debt-banner').classList.add('hidden');
+
+      document.getElementById('customer-name').value = '';
+      document.getElementById('customer-phone').value = '';
+      document.querySelector('input[name="frances-type"][value="normal"]').checked = true;
+      document.getElementById('qty-frances').value = '0';
+      document.getElementById('qty-hamburguer').value = '0';
+      document.getElementById('price-hamburguer').value = '3.00';
+      document.getElementById('qty-diversos').value = '0';
+      document.getElementById('val-diversos').value = '0.00';
+      document.getElementById('desc-diversos').value = '';
+      document.getElementById('paid-today').value = '0.00';
+      document.getElementById('debt-amount').value = '0.00';
+      document.getElementById('order-notes').value = '';
+
+      manualDebtEdited = false;
+      recalculateTotals();
+    };
+
+    window.editOrder = function(id) {
+      const ord = orders.find(o => o.id === id);
+      if (!ord) return;
+
+      document.getElementById('edit-order-id').value = ord.id;
+      document.getElementById('form-title').textContent = '✏️ Editando Pedido';
+      document.getElementById('btn-submit-order').innerHTML = '<span>💾 Salvar Alterações</span>';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+      document.getElementById('order-date').value = ord.date;
+      document.getElementById('customer-name').value = ord.customerName;
+      document.getElementById('customer-phone').value = ord.customerPhone || '';
+      document.querySelector(`input[name="frances-type"][value="${ord.francesType || 'normal'}"]`).checked = true;
+      document.getElementById('qty-frances').value = ord.qtyFrances || 0;
+      document.getElementById('qty-hamburguer').value = ord.qtyHamburguer || 0;
+      document.getElementById('price-hamburguer').value = (ord.priceHamburguer ?? 3.00).toFixed(2);
+      document.getElementById('qty-diversos').value = ord.qtyDiversos || 0;
+      document.getElementById('val-diversos').value = (ord.subDiversos || 0).toFixed(2);
+      document.getElementById('desc-diversos').value = ord.descDiversos || '';
+      document.getElementById('paid-today').value = (ord.paidToday || 0).toFixed(2);
+      document.getElementById('debt-amount').value = (ord.debtAmount || 0).toFixed(2);
+      document.getElementById('order-notes').value = ord.notes || '';
+
+      manualDebtEdited = true;
+      recalculateTotals();
+      checkExistingCustomerDebt();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteOrder = async function(id) {
+      const ord = orders.find(o => o.id === id);
+      if (!ord) return;
+      if (confirm(`Deseja realmente excluir o pedido de "${ord.customerName}" (${formatDateBR(ord.date)})?`)) {
+        await deleteDoc(doc(db, "pedidos", id));
+      }
+    };
+
+    window.openSettleModal = function(id) {
+      const ord = orders.find(o => o.id === id);
+      if (!ord) return;
+      settlingOrderId = id;
+      document.getElementById('settle-customer-name').textContent = `${ord.customerName} (${formatDateBR(ord.date)})`;
+      document.getElementById('settle-current-debt').textContent = formatBRL(ord.debtAmount);
+      document.getElementById('settle-amount-input').value = Number(ord.debtAmount).toFixed(2);
+      document.getElementById('settle-modal').classList.remove('hidden');
+    };
+
+    window.closeSettleModal = function() {
+      settlingOrderId = null;
+      document.getElementById('settle-modal').classList.add('hidden');
+    };
+
+    window.confirmPartialSettle = async function() {
+      const ord = orders.find(o => o.id === settlingOrderId);
+      if (!ord) return;
+      const amount = Math.max(0, parseFloat(document.getElementById('settle-amount-input').value) || 0);
+      const updated = {
+        ...ord,
+        paidToday: +(Number(ord.paidToday || 0) + amount).toFixed(2),
+        debtAmount: Math.max(0, +(Number(ord.debtAmount || 0) - amount).toFixed(2)),
+        updatedAt: new Date().toISOString()
+      };
+      await setDoc(doc(db, "pedidos", ord.id), updated);
+      closeSettleModal();
+    };
+
+    window.confirmFullSettle = async function() {
+      const ord = orders.find(o => o.id === settlingOrderId);
+      if (!ord) return;
+      const updated = {
+        ...ord,
+        paidToday: +(Number(ord.paidToday || 0) + Number(ord.debtAmount || 0)).toFixed(2),
+        debtAmount: 0,
+        updatedAt: new Date().toISOString()
+      };
+      await setDoc(doc(db, "pedidos", ord.id), updated);
+      closeSettleModal();
+    };
+
+    window.sendWhatsAppReceipt = function(id) {
+      const ord = orders.find(o => o.id === id);
+      if (!ord) return;
+
+      const itemsLines = [];
+      if (ord.qtyFrances > 0) {
+        const tipoLabel = ord.francesType === 'maior' ? 'Francês Maior' : 'Francês Normal';
+        itemsLines.push(`• ${ord.qtyFrances}x Pão ${tipoLabel} (${formatBRL(ord.francesUnitPrice)}): ${formatBRL(ord.subFrances)}`);
+      }
+      if (ord.qtyHamburguer > 0) {
+        itemsLines.push(`• ${ord.qtyHamburguer}x Pão de Hambúrguer (${formatBRL(ord.priceHamburguer)}): ${formatBRL(ord.subHamburguer)}`);
+      }
+      if (ord.qtyDiversos > 0 || ord.subDiversos > 0) {
+        const desc = ord.descDiversos ? ` (${ord.descDiversos})` : '';
+        itemsLines.push(`• ${ord.qtyDiversos}x Pães Diversos${desc}: ${formatBRL(ord.subDiversos)}`);
+      }
+
+      const itemsBlock = itemsLines.length > 0 ? itemsLines.join('\n') : '• Pedido registrado';
+      const statusSaldo = ord.debtAmount > 0
+        ? `⚠️ *Saldo Pendente (Quanto Deve): ${formatBRL(ord.debtAmount)}*`
+        : `✅ *Status: Pago Integralmente*`;
+
+      const message = [
+        `*PADARIA SANTA TEREZINHA* 🥖`,
+        `Olá, *${ord.customerName}*! Segue o resumo do seu pedido de *${formatDateBR(ord.date)}*:`,
+        ``,
+        itemsBlock,
+        ``,
+        `*Total do Pedido:* ${formatBRL(ord.orderTotal)}`,
+        `*Valor Pago:* ${formatBRL(ord.paidToday)}`,
+        statusSaldo,
+        ord.notes ? `_Obs: ${ord.notes}_` : '',
+        ``,
+        `📍 Rua João Lourenço, 153 - Vila XV, Jaú/SP`,
+        `📞 WhatsApp: (14) 99809-4259`
+      ].filter(Boolean).join('\n');
+
+      const rawPhone = (ord.customerPhone || '').replace(/\D/g, '');
+      const fullPhone = rawPhone.length >= 10 ? (rawPhone.startsWith('55') ? rawPhone : '55' + rawPhone) : '';
+      const url = fullPhone
+        ? `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`
+        : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+      window.open(url, '_blank', 'noopener,noreferrer');
+    };
+
+    window.clearDateFilter = function() {
+      document.getElementById('filter-date').value = '';
+      renderOrders();
+    };
+
+    function getFilteredOrders() {
+      const search = document.getElementById('filter-search').value.trim().toLowerCase();
+      const dateFilter = document.getElementById('filter-date').value;
+      const onlyDebt = document.getElementById('filter-only-debt').checked;
+
+      return orders.filter(ord => {
+        if (dateFilter && ord.date !== dateFilter) return false;
+        if (search && !ord.customerName.toLowerCase().includes(search)) return false;
+        if (onlyDebt && !(Number(ord.debtAmount) > 0)) return false;
+        return true;
+      });
+    }
+
+    function updateDashboardStats() {
+      const dateFilter = document.getElementById('filter-date').value;
+      document.getElementById('dashboard-date-label').textContent = dateFilter ? formatDateBR(dateFilter) : 'Todas as Datas';
+
+      const scopeOrders = dateFilter ? orders.filter(o => o.date === dateFilter) : orders;
+
+      let totalFrancesNormal = 0, totalFrancesMaior = 0, totalHamburguer = 0, totalDiversos = 0, faturamentoDia = 0, pagoDia = 0;
+
+      scopeOrders.forEach(o => {
+        if (o.francesType === 'maior') totalFrancesMaior += Number(o.qtyFrances) || 0;
+        else totalFrancesNormal += Number(o.qtyFrances) || 0;
+        totalHamburguer += Number(o.qtyHamburguer) || 0;
+        totalDiversos += Number(o.qtyDiversos) || 0;
+        faturamentoDia += Number(o.orderTotal) || 0;
+        pagoDia += Number(o.paidToday) || 0;
+      });
+
+      const allDebtOrders = orders.filter(o => Number(o.debtAmount) > 0);
+      const totalFiadoAberto = allDebtOrders.reduce((sum, o) => sum + Number(o.debtAmount), 0);
+      const uniqueDebtors = new Set(allDebtOrders.map(o => o.customerName.trim().toLowerCase())).size;
+
+      document.getElementById('stat-frances').textContent = `${totalFrancesNormal + totalFrancesMaior} un.`;
+      document.getElementById('stat-frances-sub').textContent = `${totalFrancesNormal} Normal · ${totalFrancesMaior} Maior`;
+      document.getElementById('stat-hamburguer').textContent = `${totalHamburguer} un.`;
+      document.getElementById('stat-diversos').textContent = `${totalDiversos} un.`;
+      document.getElementById('stat-faturamento').textContent = formatBRL(faturamentoDia);
+      document.getElementById('stat-pago-hoje').textContent = `Recebido: ${formatBRL(pagoDia)}`;
+      document.getElementById('stat-fiado').textContent = formatBRL(totalFiadoAberto);
+      document.getElementById('stat-devedores-count').textContent = `${uniqueDebtors} cliente(s) com saldo`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function buildItemsSummaryHTML(ord) {
+      const parts = [];
+      if (ord.qtyFrances > 0) {
+        const tag = ord.francesType === 'maior' ? 'Maior (R$ 2,50)' : 'Normal (R$ 2,25)';
+        parts.push(`<span class="inline-block bg-blue-50 text-[#1E3A8A] border border-blue-200 px-2 py-0.5 rounded text-xs font-semibold">🥖 ${ord.qtyFrances}x Francês ${tag}</span>`);
+      }
+      if (ord.qtyHamburguer > 0) {
+        parts.push(`<span class="inline-block bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded text-xs font-semibold">🍔 ${ord.qtyHamburguer}x Hambúrguer</span>`);
+      }
+      if (ord.qtyDiversos > 0 || ord.subDiversos > 0) {
+        const desc = ord.descDiversos ? `: ${escapeHTML(ord.descDiversos)}` : '';
+        parts.push(`<span class="inline-block bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded text-xs font-semibold">🥐 ${ord.qtyDiversos}x Diversos${desc}</span>`);
+      }
+      return parts.length ? `<div class="flex flex-wrap gap-1">${parts.join('')}</div>` : '<span class="text-xs text-slate-400">Sem itens</span>';
+    }
+
+    window.renderOrders = function() {
+      updateDashboardStats();
+      const filtered = getFilteredOrders();
+      const tbody = document.getElementById('orders-table-body');
+      const mobileList = document.getElementById('orders-mobile-list');
+      const emptyState = document.getElementById('empty-state');
+
+      document.getElementById('orders-count-badge').textContent = `${filtered.length} pedido(s)`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        mobileList.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map(ord => {
+        const hasDebt = Number(ord.debtAmount) > 0;
+        const debtBadge = hasDebt
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-red-100 text-[#DC2626] font-extrabold text-sm">${formatBRL(ord.debtAmount)}</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-green-100 text-[#16A34A] font-bold text-xs">Quitado</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition align-top">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${escapeHTML(ord.customerName)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">📅 ${formatDateBR(ord.date)}</div>
+              ${ord.notes ? `<div class="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded mt-1 inline-block">📝 ${escapeHTML(ord.notes)}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4">${buildItemsSummaryHTML(ord)}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="font-bold text-slate-800">${formatBRL(ord.orderTotal)}</div>
+              <div class="text-[11px] text-slate-400">Pago: ${formatBRL(ord.paidToday)}</div>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">${debtBadge}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap no-print">
+              <div class="inline-flex flex-wrap justify-end gap-1.5">
+                ${hasDebt ? `<button type="button" onclick="openSettleModal('${ord.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">💰 Quitar</button>` : ''}
+                <button type="button" onclick="sendWhatsAppReceipt('${ord.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#16A34A] hover:bg-green-700 text-white text-xs font-bold transition">📲 WhatsApp</button>
+                <button type="button" onclick="editOrder('${ord.id}')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">✏️</button>
+                <button type="button" onclick="deleteOrder('${ord.id}')" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobileList.innerHTML = filtered.map(ord => {
+        const hasDebt = Number(ord.debtAmount) > 0;
+        return `
+          <div class="bg-white rounded-2xl border ${hasDebt ? 'border-red-200' : 'border-slate-200'} p-4 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base text-slate-900">${escapeHTML(ord.customerName)}</h3>
+                <p class="text-xs text-slate-500">📅 ${formatDateBR(ord.date)}</p>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] uppercase font-bold text-slate-400 block">Quanto Deve</span>
+                ${hasDebt
+                  ? `<span class="inline-block px-2.5 py-0.5 rounded-lg bg-red-100 text-[#DC2626] font-extrabold text-base">${formatBRL(ord.debtAmount)}</span>`
+                  : `<span class="inline-block px-2.5 py-0.5 rounded-lg bg-green-100 text-[#16A34A] font-bold text-xs">✅ Quitado</span>`
+                }
+              </div>
+            </div>
+            <div>${buildItemsSummaryHTML(ord)}</div>
+            ${ord.notes ? `<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">📝 ${escapeHTML(ord.notes)}</p>` : ''}
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <span class="text-slate-500">Total Pedido: <strong class="text-slate-800 text-sm">${formatBRL(ord.orderTotal)}</strong></span>
+              <span class="text-slate-500">Pago: <strong class="text-green-700">${formatBRL(ord.paidToday)}</strong></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 no-print">
+              ${hasDebt
+                ? `<button type="button" onclick="openSettleModal('${ord.id}')" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold text-center">💰 Quitar / Abater</button>`
+                : `<div class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-400 text-xs font-semibold text-center">Sem pendências</div>`
+              }
+              <button type="button" onclick="sendWhatsAppReceipt('${ord.id}')" class="py-2.5 px-3 rounded-xl bg-[#16A34A] hover:bg-green-700 text-white text-xs font-bold text-center">📲 Cobrar WhatsApp</button>
+              <button type="button" onclick="editOrder('${ord.id}')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold text-center">✏️ Editar</button>
+              <button type="button" onclick="deleteOrder('${ord.id}')" class="py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold text-center">🗑️ Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.exportCSV = function() {
+      const filtered = getFilteredOrders();
+      if (filtered.length === 0) {
+        alert('Não há pedidos na listagem atual para exportar.');
+        return;
+      }
+
+      const headers = [
+        'Data', 'Cliente', 'Telefone', 'Tipo Pao Frances', 'Qtd Pao Frances',
+        'Subtotal Frances (R$)', 'Qtd Pao Hamburguer', 'Preco Unit Hamburguer (R$)',
+        'Subtotal Hamburguer (R$)', 'Qtd Paes Diversos', 'Descricao Diversos',
+        'Subtotal Diversos (R$)', 'Valor Total Pedido (R$)', 'Valor Pago (R$)',
+        'Quanto Deve (R$)', 'Observacoes'
+      ];
+
+      const rows = filtered.map(o => [
+        formatDateBR(o.date),
+        `"${(o.customerName || '').replace(/"/g, '""')}"`,
+        `"${(o.customerPhone || '').replace(/"/g, '""')}"`,
+        o.francesType === 'maior' ? 'Maior (2,50)' : 'Normal (2,25)',
+        o.qtyFrances || 0,
+        Number(o.subFrances || 0).toFixed(2).replace('.', ','),
+        o.qtyHamburguer || 0,
+        Number(o.priceHamburguer || 0).toFixed(2).replace('.', ','),
+        Number(o.subHamburguer || 0).toFixed(2).replace('.', ','),
+        o.qtyDiversos || 0,
+        `"${(o.descDiversos || '').replace(/"/g, '""')}"`,
+        Number(o.subDiversos || 0).toFixed(2).replace('.', ','),
+        Number(o.orderTotal || 0).toFixed(2).replace('.', ','),
+        Number(o.paidToday || 0).toFixed(2).replace('.', ','),
+        Number(o.debtAmount || 0).toFixed(2).replace('.', ','),
+        `"${(o.notes || '').replace(/"/g, '""')}"`
+      ].join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const dateTag = document.getElementById('filter-date').value || 'todos';
+      link.href = url;
+      link.download = `Padaria_Santa_Terezinha_Pedidos_${dateTag}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    };
+
+    window.printDailyReport = function() {
+      const dateFilter = document.getElementById('filter-date').value;
+      const label = dateFilter ? `Data Filtrada: ${formatDateBR(dateFilter)}` : 'Relatório Geral (Todas as Datas)';
+      document.getElementById('print-subtitle').textContent = `${label} — Impresso em ${new Date().toLocaleString('pt-BR')}`;
+      window.print();
+    };
+  </script>
+</body>
+</html>
