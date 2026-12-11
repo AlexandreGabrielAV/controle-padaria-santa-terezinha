@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
+<!-- ==========================================================================
+     SEÇÃO 1: METADADOS, ESTILOS E CONFIGURAÇÃO DO TAILWIND CSS
+     ========================================================================== -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -40,9 +44,12 @@
     }
   </style>
 </head>
+
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
 
-  <!-- TELA DE LOGIN (PROTEÇÃO COM FIREBASE AUTH) -->
+  <!-- ========================================================================
+       SEÇÃO 2: TELA DE LOGIN (PROTEÇÃO COM FIREBASE AUTHENTICATION)
+       ======================================================================== -->
   <div id="auth-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-[#1E3A8A] via-[#0F4C81] to-slate-900 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-blue-100 space-y-6">
       <div class="text-center space-y-2">
@@ -79,10 +86,15 @@
     </div>
   </div>
 
-  <!-- CONTEÚDO PRINCIPAL DO SISTEMA (EXIBIDO APÓS LOGIN) -->
+
+  <!-- ========================================================================
+       SEÇÃO 3: CONTAINER PRINCIPAL DO SISTEMA (EXIBIDO APÓS LOGIN)
+       ======================================================================== -->
   <div id="app-container" class="hidden flex-1 flex flex-col">
 
-    <!-- HEADER -->
+    <!-- ----------------------------------------------------------------------
+         TÓPICO 3.1: CABEÇALHO E IDENTIDADE DA PADARIA
+         ---------------------------------------------------------------------- -->
     <header class="bg-gradient-to-r from-[#1E3A8A] to-[#0F4C81] text-white shadow-md no-print">
       <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -117,7 +129,9 @@
       </div>
     </header>
 
-    <!-- PRINT HEADER -->
+    <!-- ----------------------------------------------------------------------
+         TÓPICO 3.2: CABEÇALHO EXCLUSIVO PARA IMPRESSÃO (FECHAMENTO DO DIA)
+         ---------------------------------------------------------------------- -->
     <div class="print-only p-4 border-b-2 border-slate-800 mb-4">
       <h1 class="text-xl font-bold">Padaria Santa Terezinha — Relatório de Fechamento de Pedidos</h1>
       <p class="text-xs text-slate-600">Rodrigues &amp; Viaro LTDA · CNPJ 02.965.448/0001-75 · Rua João Lourenço, 153, Vila XV, Jaú – SP (CEP: 17210-846)</p>
@@ -125,10 +139,12 @@
       <p id="print-subtitle" class="text-sm font-semibold mt-2"></p>
     </div>
 
-    <!-- MAIN CONTENT -->
+    <!-- ----------------------------------------------------------------------
+         TÓPICO 3.3: PAINEL CENTRAL (DASHBOARD, FORMULÁRIO E LISTA DE PEDIDOS)
+         ---------------------------------------------------------------------- -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
 
-      <!-- TOP SUMMARY DASHBOARD CARDS -->
+      <!-- SUB-TÓPICO A: CARDS DE RESUMO OPERACIONAL E EXPORTAÇÃO -->
       <section aria-label="Resumo do Dia">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3 no-print">
           <h2 class="text-sm font-bold uppercase tracking-wider text-[#1E3A8A]">Resumo Operacional (<span id="dashboard-date-label">Hoje</span>)</h2>
@@ -175,10 +191,10 @@
         </div>
       </section>
 
-      <!-- TWO-COLUMN WORKSPACE: FORM + LEDGER -->
+      <!-- ÁREA DE TRABALHO EM DUAS COLUNAS -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- NEW ORDER FORM -->
+        <!-- SUB-TÓPICO B: FORMULÁRIO DE REGISTRO DE NOVO PEDIDO -->
         <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
           <div class="bg-[#EFF6FF] border-b border-blue-100 px-5 py-3.5 flex items-center justify-between">
             <h2 id="form-title" class="text-base font-bold text-[#1E3A8A]">➕ Novo Pedido</h2>
@@ -190,7 +206,7 @@
           <form id="order-form" onsubmit="handleSaveOrder(event)" class="p-5 space-y-4">
             <input type="hidden" id="edit-order-id" value="" />
 
-            <!-- Date & Customer -->
+            <!-- Bloco: Data e Nome do Cliente -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label for="order-date" class="block text-xs font-semibold text-slate-700 mb-1">Data do Pedido</label>
@@ -203,7 +219,7 @@
               </div>
             </div>
 
-            <!-- Existing Customer Debt Alert Banner -->
+            <!-- Bloco: Alerta de Dívida Anterior do Cliente -->
             <div id="existing-debt-banner" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div class="text-xs text-amber-900">
                 <span class="font-bold">⚠️ Saldo anterior pendente:</span>
@@ -214,13 +230,13 @@
               </button>
             </div>
 
-            <!-- Optional Customer Phone -->
+            <!-- Bloco: WhatsApp do Cliente -->
             <div>
               <label for="customer-phone" class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp do Cliente (opcional)</label>
               <input type="tel" id="customer-phone" inputmode="tel" placeholder="Ex: (14) 99999-9999" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-200 outline-none" />
             </div>
 
-            <!-- Pão Francês Type Selector -->
+            <!-- Bloco Item 1: Pão Francês (Normal R$ 2,25 | Maior R$ 2,50) -->
             <div class="bg-[#EFF6FF]/70 rounded-xl p-3.5 border border-blue-100 space-y-3">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wide text-[#1E3A8A]">1. Pão Francês</span>
@@ -261,7 +277,7 @@
               </div>
             </div>
 
-            <!-- Pão de Hambúrguer -->
+            <!-- Bloco Item 2: Pão de Hambúrguer (Valor padrão atualizado para R$ 2,25) -->
             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wide text-slate-700">2. Pão de Hambúrguer</span>
@@ -279,12 +295,12 @@
                 </div>
                 <div class="col-span-5">
                   <label for="price-hamburguer" class="block text-xs font-semibold text-slate-600 mb-1">Preço Unit. (R$)</label>
-                  <input type="number" id="price-hamburguer" min="0" step="0.01" value="3.00" inputmode="decimal" oninput="recalculateTotals()" class="w-full h-11 rounded-xl border border-slate-300 bg-white px-3 text-right text-sm font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
+                  <input type="number" id="price-hamburguer" min="0" step="0.01" value="2.25" inputmode="decimal" oninput="recalculateTotals()" class="w-full h-11 rounded-xl border border-slate-300 bg-white px-3 text-right text-sm font-bold text-slate-900 focus:border-[#1E3A8A] outline-none" />
                 </div>
               </div>
             </div>
 
-            <!-- Encomenda de Pães Diversos -->
+            <!-- Bloco Item 3: Encomenda de Pães Diversos -->
             <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2.5">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wide text-slate-700">3. Encomenda de Pães Diversos</span>
@@ -311,7 +327,7 @@
               </div>
             </div>
 
-            <!-- Financial Totals & Debt Tracking -->
+            <!-- Bloco Financeiro: Total do Pedido, Valor Pago e Quanto Deve -->
             <div class="rounded-xl bg-[#1E3A8A] text-white p-4 space-y-3 shadow-inner">
               <div class="flex items-center justify-between border-b border-white/15 pb-2.5">
                 <span class="text-xs font-semibold uppercase tracking-wider text-blue-100">Valor Total do Pedido do Dia</span>
@@ -340,23 +356,23 @@
               </p>
             </div>
 
-            <!-- Notes -->
+            <!-- Bloco: Observações -->
             <div>
               <label for="order-notes" class="block text-xs font-semibold text-slate-700 mb-1">Observações (opcional)</label>
               <input type="text" id="order-notes" placeholder="Ex: Retira às 07h, entregar no portão, bem assado..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#1E3A8A] outline-none" />
             </div>
 
-            <!-- Submit Button -->
+            <!-- Botão de Envio -->
             <button type="submit" id="btn-submit-order" class="w-full py-3.5 px-4 rounded-xl bg-[#16A34A] hover:bg-green-700 active:scale-[0.99] text-white font-extrabold text-base shadow-md transition flex items-center justify-center gap-2">
               <span>✅ Registrar Pedido</span>
             </button>
           </form>
         </section>
 
-        <!-- DAILY ORDERS LIST & CUSTOMER DEBT LEDGER -->
+        <!-- SUB-TÓPICO C: LISTAGEM DE PEDIDOS E CONTROLE DE FIADO -->
         <section class="lg:col-span-7 space-y-4">
 
-          <!-- Filter & Search Bar -->
+          <!-- Barra de Busca e Filtros -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <h2 class="text-base font-bold text-[#1E3A8A]">📋 Pedidos Registrados &amp; Controle de Fiado</h2>
@@ -387,7 +403,7 @@
             </div>
           </div>
 
-          <!-- Desktop Table View -->
+          <!-- Visualização Desktop (Tabela) -->
           <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
@@ -401,18 +417,18 @@
                   </tr>
                 </thead>
                 <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm">
-                  <!-- Populated by JS -->
+                  <!-- Preenchido via JavaScript -->
                 </tbody>
               </table>
             </div>
           </div>
 
-          <!-- Mobile Cards View -->
+          <!-- Visualização Mobile (Cards) -->
           <div id="orders-mobile-list" class="md:hidden space-y-3">
-            <!-- Populated by JS -->
+            <!-- Preenchido via JavaScript -->
           </div>
 
-          <!-- Empty State -->
+          <!-- Estado Vazio -->
           <div id="empty-state" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
             <p class="text-base font-bold text-slate-600">Nenhum pedido encontrado para este filtro.</p>
             <p class="text-xs text-slate-400 mt-1">Cadastre um novo pedido no formulário ou limpe os filtros de busca.</p>
@@ -422,7 +438,9 @@
       </div>
     </main>
 
-    <!-- FOOTER -->
+    <!-- ----------------------------------------------------------------------
+         TÓPICO 3.4: RODAPÉ INSTITUCIONAL
+         ---------------------------------------------------------------------- -->
     <footer class="bg-white border-t border-slate-200 mt-10 py-5 px-4 text-center text-xs text-slate-500 no-print">
       <p class="font-bold text-[#1E3A8A]">Padaria Santa Terezinha — Rodrigues &amp; Viaro LTDA</p>
       <p class="mt-1">CNPJ 02.965.448/0001-75 | Rua João Lourenço, 153 · Vila XV, Jaú – SP (CEP: 17210-846)</p>
@@ -430,7 +448,10 @@
     </footer>
   </div>
 
-  <!-- DEBT SETTLEMENT MODAL ("Quitar Dívida / Abater Valor") -->
+
+  <!-- ========================================================================
+       SEÇÃO 4: MODAL DE QUITAÇÃO / ABATIMENTO DE DÍVIDA ("FIADO")
+       ======================================================================== -->
   <div id="settle-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
       <div class="bg-[#1E3A8A] text-white px-5 py-3.5 flex items-center justify-between">
@@ -464,8 +485,14 @@
     </div>
   </div>
 
-  <!-- FIREBASE + APPLICATION LOGIC -->
+
+  <!-- ========================================================================
+       SEÇÃO 5: JAVASCRIPT — CONEXÃO FIREBASE E REGRAS DE NEGÓCIO
+       ======================================================================== -->
   <script type="module">
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.1: IMPORTAÇÃO E INICIALIZAÇÃO DO FIREBASE (AUTH + FIRESTORE)
+       ------------------------------------------------------------------------ */
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
     import {
       getAuth,
@@ -498,14 +525,21 @@
     const db = getFirestore(app);
     const pedidosCol = collection(db, "pedidos");
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.2: TABELA DE PREÇOS PADRÃO E VARIÁVEIS DE ESTADO
+       ------------------------------------------------------------------------ */
     const PRICE_FRANCES_NORMAL = 2.25;
     const PRICE_FRANCES_MAIOR = 2.50;
+    const DEFAULT_PRICE_HAMBURGUER = 2.25;
 
     let orders = [];
     let manualDebtEdited = false;
     let settlingOrderId = null;
     let unsubscribeOrders = null;
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.3: FUNÇÕES AUXILIARES DE FORMATAÇÃO E DATA
+       ------------------------------------------------------------------------ */
     function getTodayISO() {
       const now = new Date();
       const offset = now.getTimezoneOffset();
@@ -524,7 +558,13 @@
       return `${d}/${m}/${y}`;
     }
 
-    // Autenticação
+    function escapeHTML(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.4: CONTROLE DE AUTENTICAÇÃO (LOGIN / LOGOUT)
+       ------------------------------------------------------------------------ */
     window.handleLogin = async function(e) {
       e.preventDefault();
       const email = document.getElementById('login-email').value.trim();
@@ -581,7 +621,9 @@
       }
     });
 
-    // Sincronização em tempo real com Firestore
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.5: SINCRONIZAÇÃO EM TEMPO REAL COM O FIRESTORE
+       ------------------------------------------------------------------------ */
     function startRealtimeSync() {
       if (unsubscribeOrders) unsubscribeOrders();
       const q = query(pedidosCol, orderBy("updatedAt", "desc"));
@@ -595,6 +637,9 @@
       });
     }
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.6: CÁLCULOS DO FORMULÁRIO E SALDO DEVEDOR
+       ------------------------------------------------------------------------ */
     window.adjustQty = function(inputId, delta) {
       const el = document.getElementById(inputId);
       const current = parseInt(el.value, 10) || 0;
@@ -662,6 +707,9 @@
       recalculateTotals();
     };
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.7: AUTOCOMPLETE DE CLIENTES E VERIFICAÇÃO DE DÍVIDA ANTERIOR
+       ------------------------------------------------------------------------ */
     function updateCustomerDatalist() {
       const datalist = document.getElementById('customers-datalist');
       const uniqueNames = [...new Set(orders.map(o => o.customerName.trim()).filter(Boolean))].sort();
@@ -709,6 +757,9 @@
       manualDebtEdited = true;
     };
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.8: OPERAÇÕES CRUD DE PEDIDOS (SALVAR, EDITAR, EXCLUIR)
+       ------------------------------------------------------------------------ */
     window.handleSaveOrder = async function(e) {
       e.preventDefault();
       const customerName = document.getElementById('customer-name').value.trim();
@@ -771,7 +822,7 @@
       document.querySelector('input[name="frances-type"][value="normal"]').checked = true;
       document.getElementById('qty-frances').value = '0';
       document.getElementById('qty-hamburguer').value = '0';
-      document.getElementById('price-hamburguer').value = '2.25';
+      document.getElementById('price-hamburguer').value = DEFAULT_PRICE_HAMBURGUER.toFixed(2);
       document.getElementById('qty-diversos').value = '0';
       document.getElementById('val-diversos').value = '0.00';
       document.getElementById('desc-diversos').value = '';
@@ -798,7 +849,7 @@
       document.querySelector(`input[name="frances-type"][value="${ord.francesType || 'normal'}"]`).checked = true;
       document.getElementById('qty-frances').value = ord.qtyFrances || 0;
       document.getElementById('qty-hamburguer').value = ord.qtyHamburguer || 0;
-      document.getElementById('price-hamburguer').value = (ord.priceHamburguer ?? 3.00).toFixed(2);
+      document.getElementById('price-hamburguer').value = (ord.priceHamburguer ?? DEFAULT_PRICE_HAMBURGUER).toFixed(2);
       document.getElementById('qty-diversos').value = ord.qtyDiversos || 0;
       document.getElementById('val-diversos').value = (ord.subDiversos || 0).toFixed(2);
       document.getElementById('desc-diversos').value = ord.descDiversos || '';
@@ -820,6 +871,9 @@
       }
     };
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.9: MODAL DE QUITAÇÃO E ABATIMENTO DE DÍVIDAS
+       ------------------------------------------------------------------------ */
     window.openSettleModal = function(id) {
       const ord = orders.find(o => o.id === id);
       if (!ord) return;
@@ -862,6 +916,9 @@
       closeSettleModal();
     };
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.10: ENVIO DE COMPROVANTE / COBRANÇA VIA WHATSAPP
+       ------------------------------------------------------------------------ */
     window.sendWhatsAppReceipt = function(id) {
       const ord = orders.find(o => o.id === id);
       if (!ord) return;
@@ -908,6 +965,9 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     };
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.11: FILTROS, CARDS DE RESUMO E RENDERIZAÇÃO DA TABELA/CARDS
+       ------------------------------------------------------------------------ */
     window.clearDateFilter = function() {
       document.getElementById('filter-date').value = '';
       renderOrders();
@@ -955,10 +1015,6 @@
       document.getElementById('stat-pago-hoje').textContent = `Recebido: ${formatBRL(pagoDia)}`;
       document.getElementById('stat-fiado').textContent = formatBRL(totalFiadoAberto);
       document.getElementById('stat-devedores-count').textContent = `${uniqueDebtors} cliente(s) com saldo`;
-    }
-
-    function escapeHTML(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function buildItemsSummaryHTML(ord) {
@@ -1063,6 +1119,9 @@
       }).join('');
     };
 
+    /* ------------------------------------------------------------------------
+       TÓPICO 5.12: EXPORTAÇÃO CSV (EXCEL) E IMPRESSÃO DE RELATÓRIO
+       ------------------------------------------------------------------------ */
     window.exportCSV = function() {
       const filtered = getFilteredOrders();
       if (filtered.length === 0) {
